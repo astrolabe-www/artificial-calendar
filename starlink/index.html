@@ -29,34 +29,8 @@
     import { solarAzimuthElevation, lunarAzimuthElevation, satelliteAzimuthElevation } from "https://cdn.jsdelivr.net/gh/thiagohersan/Satellite-Tracking-Station@main/02%20JavaScript/azimuth-elevation/azimuthElevation.js";
 
     import { azel2xy, drawElevationRings, drawLabels } from "../js/draw.js";
+    import { getCityLatLon } from "../js/location.js";
 
-    const NYC = {
-      lat: 40.731266,
-      lon: -73.997060,
-      tz: -4,
-    };
-
-    const LOCATION = NYC;
-    const MONTH = 3;
-    const NDAYS = 19;
-
-    const SUN_OPT = {
-      numDays: NDAYS,
-      dayStep: 7,
-      secondStep: 2*60,
-    };
-
-    const MOON_OPT = {
-      numDays: NDAYS,
-      dayStep: 1,
-      secondStep: 60,
-    };
-
-    const SAT_OPT = {
-      numDays: NDAYS,
-      dayStep: 1,
-      secondStep: 15,
-    };
 
     const TLES = {};
     const colors = {};
@@ -77,14 +51,27 @@
         colors["SAT1"] = p.color(245, 187, 208);
         colors["SAT2"] = p.color(133, 98, 50);
 
+        const cityPickerEl = document.getElementById("city-picker");
         const datePickerEl = document.getElementById("date-picker");
         const timePickerEl = document.getElementById("time-picker");
+
+        const location = await getCityLatLon(cityPickerEl.value);
         const now = new Date();
+
+        cityPickerEl.dataset.location = `${location.lat} ${location.lon} ${location.tz}`;
+        cityPickerEl.value = location.name;
         datePickerEl.value = `${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2, "0")}-${now.getDate().toString().padStart(2, "0")}`;
         timePickerEl.value = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}:${now.getSeconds().toString().padStart(2, "0")}`;
 
         [datePickerEl, timePickerEl].forEach(el => {
           el.addEventListener("input", drawSats(p));
+        });
+
+        cityPickerEl.addEventListener("change", async (evt) => {
+          const location = await getCityLatLon(evt.target.value);
+          evt.target.dataset.location = `${location.lat} ${location.lon} ${location.tz}`;
+          evt.target.value = location.name;
+          drawSats(p)();
         });
         drawSats(p)();
       };
@@ -103,19 +90,23 @@
         p.background(colors["BGND"]);
         drawElevationRings(p)(maxR);
 
+        const cityPickerEl = document.getElementById("city-picker");
         const datePickerEl = document.getElementById("date-picker");
         const timePickerEl = document.getElementById("time-picker");
+
+        const locationParts = cityPickerEl.dataset.location.split(" ");
         const dateParts = datePickerEl.value.split("-").map(x => parseInt(x));
         const timeParts = timePickerEl.value.split(":").map(x => parseInt(x));
 
-        const localTime = { hour: timeParts[0], minute: timeParts[1], second: timeParts[2] };
+        const localLocation = { lat: locationParts[0], lon: locationParts[1], tz: locationParts[2] };
+        const localTime = { hour: (timeParts[0]+1)%24, minute: timeParts[1], second: timeParts[2] };
         const localDate = { year: dateParts[0], month: dateParts[1], day: dateParts[2] };
 
         p.noStroke();
         p.fill(colors["SAT0"]);
 
         TLES.starlink.slice(0, 256).forEach(satTle => {
-          const { azimuth, elevation } = satelliteAzimuthElevation(localDate, localTime, LOCATION, satTle.tle);
+          const { azimuth, elevation } = satelliteAzimuthElevation(localDate, localTime, localLocation, satTle.tle);
           if (elevation > 5) {
             const { x, y } = azel2xy(azimuth, elevation, maxR);
             p.ellipse(x, y, 4 * dotDim);
@@ -131,7 +122,7 @@
 
         p.fill(colors["SAT1"]);
         TLES.kuiper.slice(0, 256).forEach(satTle => {
-          const { azimuth, elevation } = satelliteAzimuthElevation(localDate, localTime, LOCATION, satTle.tle);
+          const { azimuth, elevation } = satelliteAzimuthElevation(localDate, localTime, localLocation, satTle.tle);
           if (elevation > 5) {
             const { x, y } = azel2xy(azimuth, elevation, maxR);
             p.ellipse(x, y, 4 * dotDim);
@@ -145,7 +136,7 @@
           }
         });
 
-        const { azimuth:sunAz, elevation:sunEl } = solarAzimuthElevation(localDate, localTime, LOCATION);
+        const { azimuth:sunAz, elevation:sunEl } = solarAzimuthElevation(localDate, localTime, localLocation);
         if (sunEl > 5) {
           const { x:sunX, y:sunY } = azel2xy(sunAz, sunEl, maxR);
 
@@ -160,7 +151,7 @@
           });
         }
 
-        const { azimuth:moonAz, elevation:moonEl } = lunarAzimuthElevation(localDate, localTime, LOCATION);
+        const { azimuth:moonAz, elevation:moonEl } = lunarAzimuthElevation(localDate, localTime, localLocation);
         if (moonEl > 5) {
           const { x:moonX, y:moonY } = azel2xy(moonAz, moonEl, maxR);
 
@@ -185,6 +176,7 @@
   <body>
     <main></main>
     <div class="date-time-menu">
+      <input id="city-picker" type="text" value="New York City"/>
       <input id="date-picker" type="date" />
       <input id="time-picker" type="time" />
     </div>
