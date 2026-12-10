@@ -81,7 +81,7 @@
         const timePickerEl = document.getElementById("time-picker");
         const now = new Date();
         datePickerEl.value = `${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2, "0")}-${now.getDate().toString().padStart(2, "0")}`;
-        timePickerEl.value = `${now.getHours()}:${now.getMinutes().toString().padStart(2, "0")}:${now.getSeconds().toString().padStart(2, "0")}`;
+        timePickerEl.value = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}:${now.getSeconds().toString().padStart(2, "0")}`;
 
         [datePickerEl, timePickerEl].forEach(el => {
           el.addEventListener("input", drawSats(p));
