@@ -25,13 +25,14 @@ function getVisiblePaths(year, month, location, toAzEl, options) {
   const localDate = { year: year, month: month, day: 1 };
   const { dayStart = 1, numDays = 28, dayStep = 1, secondStep:secondStep0 = 60, tle = null } = options;
 
+  // dynamic step: quicker when sat not above horizon
   let secondStep = secondStep0;
 
   let cPath = null;
   let pElevation = -1;
   let startMillis = 0;
 
-  for (let day = dayStart; day <= dayStart+numDays; day += dayStep) {
+  for (let day = dayStart; day < dayStart+numDays; day += dayStep) {
     localDate.day = day;
 
     for (let daySecond = 0; daySecond < 86400; daySecond += secondStep) {

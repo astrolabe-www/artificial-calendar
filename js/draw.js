@@ -103,7 +103,8 @@ function drawNames(p) {
 }
 
 function drawLabels(p) {
-  return (labels, rad) => {
+  return (allLabels, rad) => {
+    const labels = allLabels.filter(({ loc }) => loc.elevation < 5);
     const tr = labels.filter(({ loc }) => loc.azimuth < 90).toSorted((a, b) => a.loc.azimuth - b.loc.azimuth);
     const br = labels.filter(({ loc }) => loc.azimuth > 90 && loc.azimuth < 180).toSorted((a, b) => b.loc.azimuth - a.loc.azimuth);
     const bl = labels.filter(({ loc }) => loc.azimuth > 180 && loc.azimuth < 270).toSorted((a, b) => a.loc.azimuth - b.loc.azimuth);
@@ -200,7 +201,8 @@ function drawLabels(p) {
 }
 
 function drawCenterLabels(p) {
-  return (labels, rad) => {
+  return (allLabels, rad) => {
+    const labels = allLabels.filter(({ loc }) => loc.elevation < 5);
     const cr = labels.filter(({ loc }) => loc.azimuth < 180).toSorted((a, b) => a.loc.azimuth - b.loc.azimuth);
     const cl = labels.filter(({ loc }) => loc.azimuth >= 180).toSorted((a, b) => b.loc.azimuth - a.loc.azimuth);
 

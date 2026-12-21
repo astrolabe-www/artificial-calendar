@@ -19,7 +19,7 @@
 
   <script type="module">
     import p5 from "https://cdn.jsdelivr.net/npm/p5@2.0.0/lib/p5.esm.js";
-    import { fetchTles } from "https://cdn.jsdelivr.net/gh/thiagohersan/Satellite-Tracking-Station@tgh/tle-utils/02%20JavaScript/azimuth-elevation/tleUtils.js";
+    import { fetchTles } from "https://cdn.jsdelivr.net/gh/thiagohersan/Satellite-Tracking-Station@main/02%20JavaScript/azimuth-elevation/tleUtils.js";
     import { solarAzimuthElevation, lunarAzimuthElevation, satelliteAzimuthElevation } from "https://cdn.jsdelivr.net/gh/thiagohersan/Satellite-Tracking-Station@main/02%20JavaScript/azimuth-elevation/azimuthElevation.js";
 
     import { drawElevationRings, drawPath } from "./js/draw.js";
@@ -29,7 +29,7 @@
     const NYC = {
       lat: 40.731266,
       lon: -73.997060,
-      tz: -4,
+      tz: -5,
     };
 
     const FOR = {
@@ -39,8 +39,8 @@
     };
 
     const LOCATION = NYC;
-    const MONTH = 3;
-    const NDAYS = 30;
+    const MONTH = 12;
+    const NDAYS = 31;
 
     const SUN_OPT = {
       numDays: NDAYS,
@@ -54,10 +54,16 @@
       secondStep: 60,
     };
 
-    const SAT_OPT = {
+    const LEO_OPT = {
       numDays: NDAYS,
       dayStep: 1,
       secondStep: 15,
+    };
+
+    const MEO_OPT = {
+      numDays: NDAYS,
+      dayStep: 1,
+      secondStep: 150,
     };
 
     const STA_OPT = {
@@ -127,24 +133,24 @@
           });
 
           const visibleMoon = getVisiblePaths(2026, MONTH, LOCATION, lunarAzimuthElevation, MOON_OPT);
-          for (let idx = 0; idx < visibleMoon.length; idx += 7) {
+          visibleMoon.forEach((pth, idx) => {
+            if (idx % 7 != 0) return;
             drawPath(p)(visibleMoon[idx], 4, colors["MOON"], maxR);
-            if (idx > 0){
-              cLabels.push({
-                name: "MOON",
-                loc: visibleMoon[idx].path[0],
-                date: visibleMoon[idx].start,
-                color: colors["MOON"],
-              });
 
-              cLabels.push({
-                name: "MOON",
-                loc: visibleMoon[idx].path.at(-1),
-                date: visibleMoon[idx].end,
-                color: colors["MOON"],
-              });
-            }
-          }
+            cLabels.push({
+              name: "MOON",
+              loc: pth.path[0],
+              date: pth.start,
+              color: colors["MOON"],
+            });
+
+            cLabels.push({
+              name: "MOON",
+              loc: pth.path.at(-1),
+              date: pth.end,
+              color: colors["MOON"],
+            });
+          })
         }
 
         if (p.frameCount == 3) {
@@ -166,7 +172,7 @@
 
         if (p.frameCount == 4) {
           const noaaTles = TLES.noaa.filter(s => NOAA.includes(s.name));
-          const noaaMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, noaaTles, SAT_OPT);
+          const noaaMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, noaaTles, LEO_OPT);
           drawPath(p)(noaaMostVisited.highestPath, dotDim, colors["SAT0"], maxR);
           labels.push({
             name: noaaMostVisited.name,
@@ -178,7 +184,7 @@
 
         if (p.frameCount == 5) {
           const sssTles = TLES.sss.filter(s => SSS.includes(s.name));
-          const sssMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, sssTles, SAT_OPT);
+          const sssMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, sssTles, LEO_OPT);
           drawPath(p)(sssMostVisited.highestPath, dotDim, colors["SAT0"], maxR);
           labels.push({
             name: sssMostVisited.name,
@@ -190,7 +196,7 @@
 
         if (p.frameCount == 6) {
           const sciTles = TLES.sci.filter(s => SCI.includes(s.name)).slice(0, 10);
-          const sciMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, sciTles, SAT_OPT);
+          const sciMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, sciTles, LEO_OPT);
           drawPath(p)(sciMostVisited.highestPath, dotDim, colors["SAT0"], maxR);
           labels.push({
             name: sciMostVisited.name,
@@ -201,7 +207,7 @@
         }
 
         if (p.frameCount == 7) {
-          const gpsMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.gps.slice(0, 10), SAT_OPT);
+          const gpsMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.gps.slice(0, 32), MEO_OPT);
           drawPath(p)(gpsMostVisited.highestPath, dotDim, colors["SAT1"], maxR);
           labels.push({
             name: gpsMostVisited.name,
@@ -212,7 +218,7 @@
         }
 
         if (p.frameCount == 8) {
-          const glonassMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.glonass.slice(0, 10), SAT_OPT);
+          const glonassMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.glonass.slice(0, 32), MEO_OPT);
           drawPath(p)(glonassMostVisited.highestPath, dotDim, colors["SAT1"], maxR);
           labels.push({
             name: glonassMostVisited.name,
@@ -223,7 +229,7 @@
         }
 
         if (p.frameCount == 9) {
-          const galileoMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.galileo.slice(0, 10), SAT_OPT);
+          const galileoMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.galileo.slice(0, 32), MEO_OPT);
           drawPath(p)(galileoMostVisited.highestPath, dotDim, colors["SAT1"], maxR);
           labels.push({
             name: galileoMostVisited.name,
@@ -234,7 +240,7 @@
         }
 
         if (p.frameCount == 10) {
-          const beidouMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.beidou.slice(0, 10), SAT_OPT);
+          const beidouMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.beidou.slice(0, 32), MEO_OPT);
           drawPath(p)(beidouMostVisited.highestPath, dotDim, colors["SAT1"], maxR);
           labels.push({
             name: beidouMostVisited.name,
@@ -245,7 +251,7 @@
         }
 
         if (p.frameCount == 11) {
-          const starlinkMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.starlink.slice(0, 10), SAT_OPT);
+          const starlinkMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.starlink.slice(0, 32), LEO_OPT);
           drawPath(p)(starlinkMostVisited.highestPath, dotDim, colors["SAT2"], maxR);
           labels.push({
             name: starlinkMostVisited.name,
@@ -256,7 +262,7 @@
         }
 
         if (p.frameCount == 12) {
-          const kuiperMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.kuiper.slice(0, 10), SAT_OPT);
+          const kuiperMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.kuiper.slice(0, 32), LEO_OPT);
           drawPath(p)(kuiperMostVisited.highestPath, dotDim, colors["SAT2"], maxR);
           labels.push({
             name: kuiperMostVisited.name,
