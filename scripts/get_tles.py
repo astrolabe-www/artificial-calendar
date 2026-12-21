@@ -1,7 +1,7 @@
 import json
 import urllib.request
 from os import makedirs
-
+from time import sleep
 
 URLS = {
   "GOES": "https://celestrak.org/NORAD/elements/gp.php?GROUP=goes&FORMAT=tle",
@@ -52,10 +52,11 @@ def fetch_tles(urls, out_dir="./data/tles", out_filename="all.json"):
     except Exception as e:
       print(f"loading: {k}")
       print(f"An error occurred: {e}")
+    sleep(10)
 
   with open(all_json_out_path, "w") as ofp:
     json.dump(data, ofp)
 
 
 if __name__ == "__main__":
-  fetch_tles(URLS, out_dir="./data/tles", out_filename="all.json")
+  fetch_tles(URLS, out_dir="./www/data/tles", out_filename="all.json")
