@@ -44,15 +44,20 @@ def fetch_tles(urls, out_dir="./data/tles", out_filename="all.json"):
   for k,url in urls.items():
     txt_out_path = f"{out_dir}/{k.lower()}.txt"
     json_out_path = f"{out_dir}/{k.lower()}.json"
-    try:
-      urllib.request.urlretrieve(url, txt_out_path)
-      data[k.lower()] = get_tles_from_file(txt_out_path)
-      with open(json_out_path, "w") as ofp:
-        json.dump(data[k.lower()], ofp)
-    except Exception as e:
-      print(f"loading: {k}")
-      print(f"An error occurred: {e}")
-    sleep(10)
+
+    try_cnt = 0
+    while try_cnt < 5:
+      try:
+        urllib.request.urlretrieve(url, txt_out_path)
+        data[k.lower()] = get_tles_from_file(txt_out_path)
+        with open(json_out_path, "w") as ofp:
+          json.dump(data[k.lower()], ofp)
+        try_cnt = 5
+      except Exception as e:
+        print(f"loading: {k}")
+        print(f"An error occurred: {e}")
+        try_cnt += 1
+        sleep(2 * try_cnt)
 
   with open(all_json_out_path, "w") as ofp:
     json.dump(data, ofp)
