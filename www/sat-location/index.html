@@ -28,7 +28,7 @@
     import { fetchTles } from "https://cdn.jsdelivr.net/gh/thiagohersan/Satellite-Tracking-Station@main/02%20JavaScript/azimuth-elevation/tleUtils.js";
     import { solarAzimuthElevation, lunarAzimuthElevation, satelliteAzimuthElevation } from "https://cdn.jsdelivr.net/gh/thiagohersan/Satellite-Tracking-Station@main/02%20JavaScript/azimuth-elevation/azimuthElevation.js";
 
-    import { azel2xy, drawElevationRings } from "../js/draw.js";
+    import { azel2xy, drawElevationRings, drawNames } from "../js/draw.js";
     import { getCityLatLon } from "../js/location.js";
 
     // Which satellite groups we want to look at.
@@ -56,16 +56,18 @@
         p.angleMode(p.DEGREES);
         p.textFont("monospace");
         p.textSize(12);
-        p.noLoop();
+        p.frameRate(20);
       };
 
       p.draw = () => {
         const maxRadius = Math.min(p.width / 2, p.height / 2);
+        const labels = [];
 
         p.push();
         p.translate(p.width / 2, p.height / 2);
         p.scale(0.85);
         p.background(255);
+        p.noStroke();
 
         drawElevationRings(p)(maxRadius);
 
@@ -88,36 +90,30 @@
         };
 
         // starlink satellites
+        p.fill(150, 75, 0);
         TLES.starlink.forEach(sat => {
           const { azimuth, elevation } = satelliteAzimuthElevation(localDate, localTime, location, sat.tle);
 
           if (elevation > 0) {
-            // turn azimuth,elevation into x,y
             const { x, y } = azel2xy(azimuth, elevation, maxRadius);
-
-            // draw a dot
-            p.noStroke();
-            p.fill(150, 75, 0);
             p.ellipse(x, y, 4);
           }
         });
 
         // place some GPS
+        p.fill(255, 105, 180);
         TLES.gps.forEach(sat => {
           const { azimuth, elevation } = satelliteAzimuthElevation(localDate, localTime, location, sat.tle);
 
           if (elevation > 0) {
-            // turn azimuth,elevation into x,y
             const { x, y } = azel2xy(azimuth, elevation, maxRadius);
-
-            // draw a dot
-            p.noStroke();
-            p.fill(255, 105, 180);
             p.ellipse(x, y, 8);
 
-            // label
-            const tWidth = p.textWidth(sat.name);
-            p.text(sat.name, x - tWidth / 2, y - 8);
+            labels.push({
+              name: sat.name,
+              loc: { azimuth, elevation },
+              color: p.color(255, 105, 180),
+            });
           }
         });
 
@@ -129,17 +125,16 @@
         const { x:moonX, y:moonY } = azel2xy(moonAz, moonEl, maxRadius);
 
         if (sunEl > 0) {
-          p.noStroke();
           p.fill(250, 150, 0);
           p.ellipse(sunX, sunY, 16);
         }
 
         if (moonEl > 0) {
-          p.noStroke();
           p.fill(150);
           p.ellipse(moonX, moonY, 8);
         }
 
+        drawNames(p)(labels, maxRadius);
         p.pop();
       };
 

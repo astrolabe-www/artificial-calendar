@@ -1,15 +1,15 @@
 function drawElevationRings(p) {
-  return (rad) => {
+  return (radius) => {
     p.push();
     p.noFill();
     p.stroke(0, 255);
-    p.ellipse(0, 0, 2 * rad, 2 * rad);
+    p.ellipse(0, 0, 2 * radius, 2 * radius);
 
     for (let deg = 15; deg < 90; deg += 15) {
       p.stroke(0, 32);
       p.noFill();
-      // const mRadius = rad * Math.cos(d2a(deg));
-      const mRadius = rad - rad * (deg / 90);
+      // const mRadius = radius * Math.cos(d2r(deg));
+      const mRadius = radius - radius * (deg / 90);
       p.ellipse(0, 0, 2 * mRadius, 2 * mRadius);
 
       p.noStroke();
@@ -21,10 +21,10 @@ function drawElevationRings(p) {
 
     for (let deg = 0; deg < 360; deg += 15) {
       p.stroke(0, 32);
-      p.line(10, 0, rad + 10, 0);
+      p.line(10, 0, radius + 10, 0);
       if (deg % 90 != 0) {
         p.push();
-        p.translate(rad + 20, 0);
+        p.translate(radius + 20, 0);
         p.rotate(-deg);
         p.noStroke();
         p.fill(0, 32);
@@ -41,41 +41,41 @@ function drawElevationRings(p) {
     p.textSize(32);
 
     p.textAlign(p.CENTER, p.BOTTOM);
-    p.text("N", 0, -rad - 20);
+    p.text("N", 0, -radius - 20);
 
     p.textAlign(p.LEFT, p.CENTER);
-    p.text("E", rad + 20, 0);
+    p.text("E", radius + 20, 0);
 
     p.textAlign(p.CENTER, p.TOP);
-    p.text("S", 0, rad + 20);
+    p.text("S", 0, radius + 20);
 
     p.textAlign(p.RIGHT, p.CENTER);
-    p.text("W", -rad - 20, 0);
+    p.text("W", -radius - 20, 0);
 
     p.pop();
   };
 }
 
-const d2a = (d) => d * Math.PI / 180.0;
+const d2r = (d) => d * Math.PI / 180.0;
 
-function azel2xy(az, el, rad) {
-  // const r = rad * Math.cos(d2a(el));
-  const r = rad - rad * (el / 90);
+function azel2xy(az, el, radius) {
+  // const r = radius * Math.cos(d2r(el));
+  const r = radius - radius * (el / 90);
   const theta = az - 90;
-  const x = r * Math.cos(d2a(theta));
-  const y = r * Math.sin(d2a(theta));
+  const x = r * Math.cos(d2r(theta));
+  const y = r * Math.sin(d2r(theta));
   return { x, y };
 };
 
 function drawPath(p) {
-  return (path, diam, c, rad) => {
+  return (path, diam, c, radius) => {
     p.push();
     p.noFill();
     p.stroke(c);
     p.strokeWeight(diam);
     p.beginShape();
     path.path.forEach(({ azimuth, elevation }) => {
-      const { x, y } = azel2xy(azimuth, elevation, rad);
+      const { x, y } = azel2xy(azimuth, elevation, radius);
       p.vertex(x, y);
     });
     p.endShape();
@@ -84,12 +84,12 @@ function drawPath(p) {
 }
 
 function drawNames(p) {
-  return (names, rad) => {
+  return (names, radius) => {
     p.push();
 
     names.forEach(({ name, loc, color }, idx) => {
       p.fill(color);
-      const { x, y } = azel2xy(loc.azimuth, loc.elevation, rad);
+      const { x, y } = azel2xy(loc.azimuth, loc.elevation, radius);
       if (idx % 3 == 1) {
         p.textAlign(p.CENTER, p.BOTTOM);
         p.text(name, x - 10, y - 10);
@@ -103,8 +103,8 @@ function drawNames(p) {
 }
 
 function drawLabels(p) {
-  return (allLabels, rad) => {
-    const labels = allLabels.filter(({ loc }) => loc.elevation < 5);
+  return (allLabels, radius, minEl = 0, maxEl = 90) => {
+    const labels = allLabels.filter(({ loc }) => (loc.elevation >= minEl && loc.elevation < maxEl));
     const tr = labels.filter(({ loc }) => loc.azimuth < 90).toSorted((a, b) => a.loc.azimuth - b.loc.azimuth);
     const br = labels.filter(({ loc }) => loc.azimuth > 90 && loc.azimuth < 180).toSorted((a, b) => b.loc.azimuth - a.loc.azimuth);
     const bl = labels.filter(({ loc }) => loc.azimuth > 180 && loc.azimuth < 270).toSorted((a, b) => a.loc.azimuth - b.loc.azimuth);
@@ -121,7 +121,7 @@ function drawLabels(p) {
       const labelWidth = -p.textWidth(labelText) - 2;
       const tx = p.width / 2 - 4;
       const ty = -p.height / 2 + idx * ls + ts + lh;
-      const { x, y } = azel2xy(loc.azimuth, loc.elevation, rad);
+      const { x, y } = azel2xy(loc.azimuth, loc.elevation, radius);
 
       p.fill(color);
       p.noStroke();
@@ -142,7 +142,7 @@ function drawLabels(p) {
       const labelWidth = -p.textWidth(labelText) - 2;
       const tx = p.width / 2 - 4;
       const ty = p.height / 2 - idx * ls - ts;
-      const { x, y } = azel2xy(loc.azimuth, loc.elevation, rad);
+      const { x, y } = azel2xy(loc.azimuth, loc.elevation, radius);
 
       p.fill(color);
       p.noStroke();
@@ -163,7 +163,7 @@ function drawLabels(p) {
       const labelWidth = p.textWidth(labelText) + 2;
       const tx = -(p.width / 2 - 4);
       const ty = p.height / 2 - idx * ls - ts;
-      const { x, y } = azel2xy(loc.azimuth, loc.elevation, rad);
+      const { x, y } = azel2xy(loc.azimuth, loc.elevation, radius);
 
       p.fill(color);
       p.noStroke();
@@ -184,7 +184,7 @@ function drawLabels(p) {
       const labelWidth = p.textWidth(labelText) + 2;
       const tx = -(p.width / 2 - 4);
       const ty = -p.height / 2 + idx * ls + ts + lh;
-      const { x, y } = azel2xy(loc.azimuth, loc.elevation, rad);
+      const { x, y } = azel2xy(loc.azimuth, loc.elevation, radius);
 
       p.fill(color);
       p.noStroke();
@@ -201,8 +201,8 @@ function drawLabels(p) {
 }
 
 function drawCenterLabels(p) {
-  return (allLabels, rad) => {
-    const labels = allLabels.filter(({ loc }) => loc.elevation < 5);
+  return (allLabels, radius, minEl = 0, maxEl = 90) => {
+    const labels = allLabels.filter(({ loc }) => (loc.elevation >= minEl && loc.elevation < maxEl));
     const cr = labels.filter(({ loc }) => loc.azimuth < 180).toSorted((a, b) => a.loc.azimuth - b.loc.azimuth);
     const cl = labels.filter(({ loc }) => loc.azimuth >= 180).toSorted((a, b) => b.loc.azimuth - a.loc.azimuth);
 
@@ -218,7 +218,7 @@ function drawCenterLabels(p) {
       const labelWidth = -p.textWidth(labelText) - 2;
       const tx = p.width / 2 - 4;
       const ty = midx * ls + ts + lh;
-      const { x, y } = azel2xy(loc.azimuth, loc.elevation, rad);
+      const { x, y } = azel2xy(loc.azimuth, loc.elevation, radius);
 
       p.fill(color);
       p.noStroke();
@@ -240,7 +240,7 @@ function drawCenterLabels(p) {
       const labelWidth = p.textWidth(labelText) + 2;
       const tx = -(p.width / 2 - 4);
       const ty = midx * ls + ts + lh;
-      const { x, y } = azel2xy(loc.azimuth, loc.elevation, rad);
+      const { x, y } = azel2xy(loc.azimuth, loc.elevation, radius);
 
       p.fill(color);
       p.noStroke();

@@ -108,7 +108,7 @@
         TLES.starlink.forEach(satTle => {
           const { azimuth, elevation } = satelliteAzimuthElevation(localDate, localTime, localLocation, satTle.tle);
 
-          if (elevation > 2) {
+          if (elevation > 0) {
             const { x, y } = azel2xy(azimuth, elevation, maxR);
             p.ellipse(x, y, 2 * dotDim);
 
@@ -125,7 +125,7 @@
         TLES.kuiper.forEach(satTle => {
           const { azimuth, elevation } = satelliteAzimuthElevation(localDate, localTime, localLocation, satTle.tle);
 
-          if (elevation > 2) {
+          if (elevation > 0) {
             const { x, y } = azel2xy(azimuth, elevation, maxR);
             p.ellipse(x, y, 2 * dotDim);
 
@@ -168,7 +168,21 @@
           });
         }
 
-        // drawLabels(p)(labels, maxR);
+        const labelsByElevation = labels.toSorted((a, b) => b.loc.elevation - a.loc.elevation);
+        const selectedLabels = labelsByElevation.slice(0, 16);
+
+        if (labelsByElevation.length > 24) {
+          const bottom08 = labelsByElevation.slice(-8);
+          selectedLabels.push(...bottom08);
+        }
+
+        if (labelsByElevation.length > 32) {
+          const midIdx = Math.floor(labelsByElevation.length / 2);
+          const mid08 = labelsByElevation.slice(midIdx - 4, midIdx + 4);
+          selectedLabels.push(...mid08);
+        }
+
+        drawLabels(p)(selectedLabels, maxR);
         p.pop();
       };
     }
