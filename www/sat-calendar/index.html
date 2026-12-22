@@ -14,6 +14,11 @@
       canvas {
         display: block;
       }
+
+      .menu {
+        position: absolute;
+        top: 0;
+      }
     </style>
   </head>
 
@@ -38,36 +43,29 @@
       tz: -3,
     };
 
-    const LOCATION = NYC;
-    const MONTH = 12;
-    const NDAYS = 31;
+    let LOCATION = NYC;
 
     const SUN_OPT = {
-      numDays: NDAYS,
       dayStep: 7,
       secondStep: 2*60,
     };
 
     const MOON_OPT = {
-      numDays: NDAYS,
       dayStep: 1,
       secondStep: 60,
     };
 
     const LEO_OPT = {
-      numDays: NDAYS,
       dayStep: 1,
-      secondStep: 15,
+      secondStep: 20,
     };
 
     const MEO_OPT = {
-      numDays: NDAYS,
       dayStep: 1,
-      secondStep: 150,
+      secondStep: 240,
     };
 
     const STA_OPT = {
-      numDays: NDAYS,
       dayStep: 1,
       secondStep: 6*60*60,
     };
@@ -81,6 +79,11 @@
     const labels = [];
     const names = [];
     const cLabels = [];
+
+    const monthEl = document.querySelector("#month");
+    let month = parseInt(monthEl.value.split("-")[1]);
+    let year = parseInt(monthEl.value.split("-")[0]);
+    let drawCount = 0;
 
     new p5((p) => {
       p.setup = async () => {
@@ -97,6 +100,9 @@
         colors["SAT0"] = p.color(0, 128, 0);
         colors["SAT1"] = p.color(245, 187, 208);
         colors["SAT2"] = p.color(133, 98, 50);
+
+        drawCount = 0;
+        p.loop();
       };
 
       p.draw = () => {
@@ -106,13 +112,13 @@
         const maxR = Math.min(p.width/2, p.height/2);
         const dotDim = 2;
 
-        if (p.frameCount == 1) {
+        if (drawCount == 1) {
           p.background(colors["BGND"]);
           drawElevationRings(p)(maxR);
         }
 
-        if (p.frameCount == 2) {
-          const visibleSun = getVisiblePaths(2026, MONTH, LOCATION, solarAzimuthElevation, SUN_OPT);
+        if (drawCount == 2) {
+          const visibleSun = getVisiblePaths(year, month, LOCATION, solarAzimuthElevation, SUN_OPT);
           visibleSun.forEach((pth, idx) => {
             drawPath(p)(pth, 8, colors["SUN"], maxR);
             if (idx % 2 != 0) return;
@@ -132,7 +138,7 @@
             });
           });
 
-          const visibleMoon = getVisiblePaths(2026, MONTH, LOCATION, lunarAzimuthElevation, MOON_OPT);
+          const visibleMoon = getVisiblePaths(year, month, LOCATION, lunarAzimuthElevation, MOON_OPT);
           visibleMoon.forEach((pth, idx) => {
             if (idx % 7 != 0) return;
             drawPath(p)(visibleMoon[idx], 4, colors["MOON"], maxR);
@@ -153,10 +159,10 @@
           })
         }
 
-        if (p.frameCount == 3) {
+        if (drawCount == 3) {
           TLES.goes.forEach(s => {
             STA_OPT["tle"] = s.tle;
-            const visibleGoes = getStationaryPath(2026, MONTH, LOCATION, satelliteAzimuthElevation, STA_OPT);
+            const visibleGoes = getStationaryPath(year, month, LOCATION, satelliteAzimuthElevation, STA_OPT);
 
             if (Object.keys(visibleGoes).length < 1) return;
 
@@ -170,9 +176,9 @@
           });
         }
 
-        if (p.frameCount == 4) {
+        if (drawCount == 4) {
           const noaaTles = TLES.noaa.filter(s => NOAA.includes(s.name));
-          const noaaMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, noaaTles, LEO_OPT);
+          const noaaMostVisited = getMostVisitedHighestLowestPaths(year, month, LOCATION, noaaTles, LEO_OPT);
           drawPath(p)(noaaMostVisited.highestPath, dotDim, colors["SAT0"], maxR);
           labels.push({
             name: noaaMostVisited.name,
@@ -182,9 +188,9 @@
           });
         }
 
-        if (p.frameCount == 5) {
+        if (drawCount == 5) {
           const sssTles = TLES.sss.filter(s => SSS.includes(s.name));
-          const sssMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, sssTles, LEO_OPT);
+          const sssMostVisited = getMostVisitedHighestLowestPaths(year, month, LOCATION, sssTles, LEO_OPT);
           drawPath(p)(sssMostVisited.highestPath, dotDim, colors["SAT0"], maxR);
           labels.push({
             name: sssMostVisited.name,
@@ -194,9 +200,9 @@
           });
         }
 
-        if (p.frameCount == 6) {
+        if (drawCount == 6) {
           const sciTles = TLES.sci.filter(s => SCI.includes(s.name)).slice(0, 10);
-          const sciMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, sciTles, LEO_OPT);
+          const sciMostVisited = getMostVisitedHighestLowestPaths(year, month, LOCATION, sciTles, LEO_OPT);
           drawPath(p)(sciMostVisited.highestPath, dotDim, colors["SAT0"], maxR);
           labels.push({
             name: sciMostVisited.name,
@@ -206,8 +212,8 @@
           });
         }
 
-        if (p.frameCount == 7) {
-          const gpsMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.gps.slice(0, 32), MEO_OPT);
+        if (drawCount == 7) {
+          const gpsMostVisited = getMostVisitedHighestLowestPaths(year, month, LOCATION, TLES.gps.slice(0, 32), MEO_OPT);
           drawPath(p)(gpsMostVisited.highestPath, dotDim, colors["SAT1"], maxR);
           labels.push({
             name: gpsMostVisited.name,
@@ -217,8 +223,8 @@
           });
         }
 
-        if (p.frameCount == 8) {
-          const glonassMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.glonass.slice(0, 32), MEO_OPT);
+        if (drawCount == 8) {
+          const glonassMostVisited = getMostVisitedHighestLowestPaths(year, month, LOCATION, TLES.glonass.slice(0, 32), MEO_OPT);
           drawPath(p)(glonassMostVisited.highestPath, dotDim, colors["SAT1"], maxR);
           labels.push({
             name: glonassMostVisited.name,
@@ -228,8 +234,8 @@
           });
         }
 
-        if (p.frameCount == 9) {
-          const galileoMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.galileo.slice(0, 32), MEO_OPT);
+        if (drawCount == 9) {
+          const galileoMostVisited = getMostVisitedHighestLowestPaths(year, month, LOCATION, TLES.galileo.slice(0, 32), MEO_OPT);
           drawPath(p)(galileoMostVisited.highestPath, dotDim, colors["SAT1"], maxR);
           labels.push({
             name: galileoMostVisited.name,
@@ -239,8 +245,8 @@
           });
         }
 
-        if (p.frameCount == 10) {
-          const beidouMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.beidou.slice(0, 32), MEO_OPT);
+        if (drawCount == 10) {
+          const beidouMostVisited = getMostVisitedHighestLowestPaths(year, month, LOCATION, TLES.beidou.slice(0, 32), MEO_OPT);
           drawPath(p)(beidouMostVisited.highestPath, dotDim, colors["SAT1"], maxR);
           labels.push({
             name: beidouMostVisited.name,
@@ -250,8 +256,8 @@
           });
         }
 
-        if (p.frameCount == 11) {
-          const starlinkMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.starlink.slice(0, 32), LEO_OPT);
+        if (drawCount == 11) {
+          const starlinkMostVisited = getMostVisitedHighestLowestPaths(year, month, LOCATION, TLES.starlink.slice(0, 32), LEO_OPT);
           drawPath(p)(starlinkMostVisited.highestPath, dotDim, colors["SAT2"], maxR);
           labels.push({
             name: starlinkMostVisited.name,
@@ -261,8 +267,8 @@
           });
         }
 
-        if (p.frameCount == 12) {
-          const kuiperMostVisited = getMostVisitedHighestLowestPaths(2026, MONTH, LOCATION, TLES.kuiper.slice(0, 32), LEO_OPT);
+        if (drawCount == 12) {
+          const kuiperMostVisited = getMostVisitedHighestLowestPaths(year, month, LOCATION, TLES.kuiper.slice(0, 32), LEO_OPT);
           drawPath(p)(kuiperMostVisited.highestPath, dotDim, colors["SAT2"], maxR);
           labels.push({
             name: kuiperMostVisited.name,
@@ -272,7 +278,7 @@
           });
         }
 
-        if (p.frameCount == 15) {
+        if (drawCount == 15) {
           drawLabels(p)(labels, maxR);
           drawNames(p)(names, maxR);
           drawCenterLabels(p)(cLabels, maxR);
@@ -280,11 +286,25 @@
         }
 
         p.pop();
+        drawCount += 1;
       };
+
+      monthEl.addEventListener("change", () => {
+        month = parseInt(monthEl.value.split("-")[1]);
+        year = parseInt(monthEl.value.split("-")[0]);
+        labels.length = 0;
+        names.length = 0;
+        cLabels.length = 0;
+        p.setup();
+      });
     });
 </script>
 
   <body>
-    <main></main>
+    <main>
+      <div class="menu">
+        <input type="month" id="month" name="month" value="2026-12" />
+      </div>
+    </main>
   </body>
 </html>
