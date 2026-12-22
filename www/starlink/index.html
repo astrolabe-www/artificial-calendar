@@ -99,7 +99,7 @@
         const timeParts = timePickerEl.value.split(":").map(x => parseInt(x));
 
         const localLocation = { lat: locationParts[0], lon: locationParts[1], tz: locationParts[2] };
-        const localTime = { hour: (timeParts[0]+1)%24, minute: timeParts[1], second: timeParts[2] };
+        const localTime = { hour: timeParts[0], minute: timeParts[1], second: timeParts[2] };
         const localDate = { year: dateParts[0], month: dateParts[1], day: dateParts[2] };
 
         p.noStroke();
@@ -139,7 +139,7 @@
         });
 
         const { azimuth:sunAz, elevation:sunEl } = solarAzimuthElevation(localDate, localTime, localLocation);
-        if (sunEl > 2) {
+        if (sunEl > 0) {
           const { x:sunX, y:sunY } = azel2xy(sunAz, sunEl, maxR);
 
           p.fill(colors["SUN"]);
@@ -154,7 +154,7 @@
         }
 
         const { azimuth:moonAz, elevation:moonEl } = lunarAzimuthElevation(localDate, localTime, localLocation);
-        if (moonEl > 2) {
+        if (moonEl > 0) {
           const { x:moonX, y:moonY } = azel2xy(moonAz, moonEl, maxR);
 
           p.fill(colors["MOON"]);
