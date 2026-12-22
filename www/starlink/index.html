@@ -15,7 +15,7 @@
         display: block;
       }
 
-      .date-time-menu {
+      .menu {
         position: absolute;
         top: 0;
         right: 0;
@@ -103,13 +103,14 @@
         const localDate = { year: dateParts[0], month: dateParts[1], day: dateParts[2] };
 
         p.noStroke();
-        p.fill(colors["SAT0"]);
 
-        TLES.starlink.slice(0, 256).forEach(satTle => {
+        p.fill(colors["SAT0"]);
+        TLES.starlink.forEach(satTle => {
           const { azimuth, elevation } = satelliteAzimuthElevation(localDate, localTime, localLocation, satTle.tle);
-          if (elevation > 5) {
+
+          if (elevation > 2) {
             const { x, y } = azel2xy(azimuth, elevation, maxR);
-            p.ellipse(x, y, 4 * dotDim);
+            p.ellipse(x, y, 2 * dotDim);
 
             labels.push({
               name: satTle.name,
@@ -121,11 +122,12 @@
         });
 
         p.fill(colors["SAT1"]);
-        TLES.kuiper.slice(0, 256).forEach(satTle => {
+        TLES.kuiper.forEach(satTle => {
           const { azimuth, elevation } = satelliteAzimuthElevation(localDate, localTime, localLocation, satTle.tle);
-          if (elevation > 5) {
+
+          if (elevation > 2) {
             const { x, y } = azel2xy(azimuth, elevation, maxR);
-            p.ellipse(x, y, 4 * dotDim);
+            p.ellipse(x, y, 2 * dotDim);
 
             labels.push({
               name: satTle.name,
@@ -137,7 +139,7 @@
         });
 
         const { azimuth:sunAz, elevation:sunEl } = solarAzimuthElevation(localDate, localTime, localLocation);
-        if (sunEl > 5) {
+        if (sunEl > 2) {
           const { x:sunX, y:sunY } = azel2xy(sunAz, sunEl, maxR);
 
           p.fill(colors["SUN"]);
@@ -152,7 +154,7 @@
         }
 
         const { azimuth:moonAz, elevation:moonEl } = lunarAzimuthElevation(localDate, localTime, localLocation);
-        if (moonEl > 5) {
+        if (moonEl > 2) {
           const { x:moonX, y:moonY } = azel2xy(moonAz, moonEl, maxR);
 
           p.fill(colors["MOON"]);
@@ -166,7 +168,7 @@
           });
         }
 
-        drawLabels(p)(labels, maxR);
+        // drawLabels(p)(labels, maxR);
         p.pop();
       };
     }
@@ -175,10 +177,10 @@
 
   <body>
     <main></main>
-    <div class="date-time-menu">
-      <input id="city-picker" type="text" value="New York City"/>
-      <input id="date-picker" type="date" />
-      <input id="time-picker" type="time" />
+    <div class="menu">
+      <input type="text" id="city-picker" value="New York City"/>
+      <input type="date" id="date-picker" />
+      <input type="time" id="time-picker" />
     </div>
   </body>
 </html>

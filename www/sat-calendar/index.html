@@ -80,7 +80,7 @@
     const names = [];
     const cLabels = [];
 
-    const monthEl = document.querySelector("#month");
+    const monthEl = document.querySelector("#month-picker");
     let month = parseInt(monthEl.value.split("-")[1]);
     let year = parseInt(monthEl.value.split("-")[0]);
     let drawCount = 0;
@@ -301,10 +301,9 @@
 </script>
 
   <body>
-    <main>
-      <div class="menu">
-        <input type="month" id="month" name="month" value="2026-12" />
-      </div>
-    </main>
+    <main></main>
+    <div class="menu">
+      <input type="month" id="month-picker" value="2026-12" />
+    </div>
   </body>
 </html>
