@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+      }
+
+      canvas {
+        display: block;
+      }
+
+      .menu {
+        position: absolute;
+        top: 0;
+        right: 0;
+      }
+    </style>
+  </head>
+
+  <script type="module">
+    import p5 from "https://cdn.jsdelivr.net/npm/p5@2.0.0/lib/p5.esm.js";
+    import { fetchTles } from "https://cdn.jsdelivr.net/gh/thiagohersan/Satellite-Tracking-Station@main/02%20JavaScript/azimuth-elevation/tleUtils.js";
+    import { solarAzimuthElevation, lunarAzimuthElevation, satelliteAzimuthElevation } from "https://cdn.jsdelivr.net/gh/thiagohersan/Satellite-Tracking-Station@main/02%20JavaScript/azimuth-elevation/azimuthElevation.js";
+
+    import { azel2xy, drawElevationRings, drawNames } from "../js/draw.js";
+    import { getCityLatLon } from "../js/location.js";
+
+    // Which satellite groups we want to look at.
+    // goes,noaa,sci: nasa scientific sats
+    // beidou,galileo,gps,glonass: gps sats
+    // starlink,kuiper: wifi sats
+    // sss: space station
+    // others can be found here: https://celestrak.org/NORAD/elements/index.php?FORMAT=tle
+    // and we have to add them to scripts/get_tles.py
+    const SAT_GROUPS_ALL = ["goes", "noaa", "starlink", "kuiper", "sss", "sci", "gps", "glonass", "galileo", "beidou"];
+    const SAT_GROUPS = ["starlink", "gps"];
+    const TLES = {};
+
+    // get initial location
+    const cityEl = document.querySelector("#city-picker");
+    let location = await getCityLatLon(cityEl.value);
+
+    // p5js sketch in instance mode
+    new p5((p) => {
+      p.setup = async () => {
+        // fetch the satellite TLE files
+        Object.assign(TLES, await fetchTles("https://astrolabe-www.github.io/artificial-calendar", SAT_GROUPS));
+
+        p.createCanvas(p.windowWidth, p.windowHeight);
+        p.angleMode(p.DEGREES);
+        p.textFont("monospace");
+        p.textSize(12);
+        p.frameRate(20);
+      };
+
+      p.draw = () => {
+        const maxRadius = Math.min(p.width / 2, p.height / 2);
+        const labels = [];
+
+        p.push();
+        p.translate(p.width / 2, p.height / 2);
+        p.scale(0.85);
+        p.background(255);
+        p.noStroke();
+
+        drawElevationRings(p)(maxRadius);
+
+        // current date/time at location
+        const hereOffsetMinutes = -(new Date()).getTimezoneOffset();
+        const locOffsetMinutes = parseInt(location.tz * 60);
+        const diffOffsetMinutes = locOffsetMinutes - hereOffsetMinutes;
+        const now = new Date(Date.now() + diffOffsetMinutes * 60 * 1000);
+
+        const localDate = {
+          year: now.getFullYear(),
+          month: now.getMonth() + 1,
+          day: now.getDate()
+        };
+
+        const localTime = {
+          hour: now.getHours(),
+          minute: now.getMinutes(),
+          second: now.getSeconds()
+        };
+
+        // starlink satellites
+        p.fill(150, 75, 0);
+        TLES.starlink.forEach(sat => {
+          const { azimuth, elevation } = satelliteAzimuthElevation(localDate, localTime, location, sat.tle);
+
+          if (elevation > 0) {
+            const { x, y } = azel2xy(azimuth, elevation, maxRadius);
+            p.ellipse(x, y, 4);
+          }
+        });
+
+        // place some GPS
+        p.fill(255, 105, 180);
+        TLES.gps.forEach(sat => {
+          const { azimuth, elevation } = satelliteAzimuthElevation(localDate, localTime, location, sat.tle);
+
+          if (elevation > 0) {
+            const { x, y } = azel2xy(azimuth, elevation, maxRadius);
+            p.ellipse(x, y, 8);
+
+            labels.push({
+              name: sat.name,
+              loc: { azimuth, elevation },
+              color: p.color(255, 105, 180),
+            });
+          }
+        });
+
+        // sun and moon locations
+        const { azimuth:sunAz, elevation:sunEl } = solarAzimuthElevation(localDate, localTime, location);
+        const { azimuth:moonAz, elevation:moonEl } = lunarAzimuthElevation(localDate, localTime, location);
+
+        const { x:sunX, y:sunY } = azel2xy(sunAz, sunEl, maxRadius);
+        const { x:moonX, y:moonY } = azel2xy(moonAz, moonEl, maxRadius);
+
+        if (sunEl > 0) {
+          p.fill(250, 150, 0);
+          p.ellipse(sunX, sunY, 16);
+        }
+
+        if (moonEl > 0) {
+          p.fill(150);
+          p.ellipse(moonX, moonY, 8);
+        }
+
+        drawNames(p)(labels, maxRadius);
+        p.pop();
+      };
+
+      cityEl.addEventListener("change", async (evt) => {
+        location = await getCityLatLon(cityEl.value);
+        cityEl.value = location.name;
+        p.draw();
+      });
+    });
+  </script>
+
+  <body>
+    <main></main>
+    <div class="menu">
+      <input type="text" id="city-picker" value="New York City"/>
+    </div>
+  </body>
+</html>
